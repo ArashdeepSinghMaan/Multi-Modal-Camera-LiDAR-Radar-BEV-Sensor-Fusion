@@ -1,0 +1,91 @@
+# Multi-Modal Camera-LiDAR-Radar BEV Sensor Fusion - default configuration
+# All extrinsics are base_link -> sensor_link (x forward, y left, z up; ROS REP-103).
+
+bev:
+  x_min: -10.0
+  x_max: 80.0
+  y_min: -30.0
+  y_max: 30.0
+  resolution: 0.2
+
+classes: [car, pedestrian, cyclist]
+
+class_priors:            # length, width, height (m)
+  car:        [4.4, 1.9, 1.6]
+  pedestrian: [0.7, 0.7, 1.75]
+  cyclist:    [1.8, 0.6, 1.7]
+
+sensors:
+  camera:
+    frame_id: camera_link
+    extrinsic: {xyz: [1.6, 0.0, 1.5], rpy_deg: [0.0, 0.0, 0.0]}
+    width: 1600
+    height: 900
+    fx: 1266.0
+    fy: 1266.0
+    cx: 800.0
+    cy: 450.0
+    rate_hz: 30.0
+  lidar:
+    frame_id: lidar_link
+    extrinsic: {xyz: [1.0, 0.0, 1.9], rpy_deg: [0.0, 0.0, 0.0]}
+    n_beams: 32
+    elev_min_deg: -25.0
+    elev_max_deg: 3.0
+    azimuth_res_deg: 0.4
+    max_range: 100.0
+    range_noise: 0.03
+    rate_hz: 10.0
+  radar:
+    frame_id: radar_link
+    extrinsic: {xyz: [3.7, 0.0, 0.5], rpy_deg: [0.0, 0.0, 0.0]}
+    fov_deg: 120.0
+    max_range: 150.0
+    range_noise: 0.15
+    azimuth_noise_deg: 0.8
+    elevation_noise_deg: 2.0
+    velocity_noise: 0.1
+    clutter_rate: 15.0
+    rate_hz: 10.0
+
+sync:
+  tolerance_s: 0.03
+
+simulation:
+  seed: 7
+  n_scenes: 40
+  frames_per_scene: 60
+  dt: 0.1
+  condition_probs: {clear: 0.5, night: 0.25, fog: 0.25}
+  camera_pitch_jitter_deg: 0.25
+
+lidar_detector:
+  ground_z: 0.3
+  max_z: 3.0
+  min_points: 4
+
+radar_detector:
+  dbscan_eps: 1.8
+  velocity_scale: 0.5
+
+fusion:
+  gate_chi2: 9.21          # 2-DoF, 99 %
+  max_gate_dist: {lidar: 3.0, camera: 12.0, radar: 4.0}
+  miss_penalty: {lidar: 0.5, camera: 0.3, radar: 0.15}
+  nominal_range: {lidar: 50.0, camera: 60.0, radar: 120.0}
+
+tracker:
+  score_threshold: 0.3
+  birth_threshold: 0.4
+  gate_chi2: 13.8          # 2-DoF, 99.9 %
+  min_hits: 2
+  max_age: 3
+  jerk_std: 3.0
+
+evaluation:
+  match_thresholds: [0.5, 1.0, 2.0, 4.0]
+  tp_threshold: 2.0
+  op_score: 0.3
+  max_range: 80.0
+  fov_deg: 60.0            # common forward sector seen by all three sensors (camera HFOV = 64 deg)
+  max_occlusion: 0.95
